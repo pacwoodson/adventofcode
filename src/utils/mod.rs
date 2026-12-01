@@ -1,57 +1,57 @@
 use std::env;
 use std::fs;
 
-pub fn read_input(path: &str) -> String {
-    fs::read_to_string(path).expect("Failed to read input file")
+/// Chemin d'un fichier de données : `data/<année>/day<jour>/<fichier>`.
+pub fn day_path(year: usize, day: usize, file: &str) -> String {
+    format!("data/{}/day{}/{}", year, day, file)
 }
 
-pub fn lines_to_vec(content: &String) -> Vec<String> {
+/// Lit un fichier de données, avec un message explicite s'il manque.
+pub fn try_read_input(path: &str) -> Result<String, String> {
+    fs::read_to_string(path).map_err(|err| {
+        format!(
+            "Impossible de lire le fichier de données `{}` ({}).",
+            path, err
+        )
+    })
+}
+
+pub fn read_input(path: &str) -> String {
+    try_read_input(path).unwrap_or_else(|err| panic!("\n\n{}\n", err))
+}
+
+pub fn lines_to_vec(content: &str) -> Vec<String> {
     content.lines().map(|line| line.to_string()).collect()
 }
 
 pub struct DayInput {
     pub input: String,
-    #[cfg(test)]
-    pub test: String,
-    #[cfg(test)]
-    pub test_result: Vec<String>,
 }
 
-pub fn get_day_input(day: usize) -> DayInput {
-    let base_path = format!("data/day{}/", day);
-    let input_path = format!("{}/input", base_path);
-    #[cfg(test)]
-    let input_test_path = format!("{}/input_test", base_path);
-    #[cfg(test)]
-    let input_test_result_path = format!("{}/input_test_result", base_path);
-
+pub fn get_day_input(year: usize, day: usize) -> DayInput {
     DayInput {
-        input: read_input(&input_path),
-        #[cfg(test)]
-        test: read_input(&input_test_path),
-        #[cfg(test)]
-        test_result: lines_to_vec(&read_input(&input_test_result_path)),
+        input: read_input(&day_path(year, day, "input")),
     }
 }
+
 pub struct AppOpts {
+    pub year: usize,
     pub day: usize,
 }
 
-pub fn get_opts() -> AppOpts {
-    let args: Vec<String> = env::args().collect();
+/// Arguments : `<jour>` (année par défaut) ou `<année> <jour>`.
+pub fn get_opts(default_year: usize) -> AppOpts {
+    let args: Vec<usize> = env::args()
+        .skip(1)
+        .map(|arg| arg.parse().unwrap_or_else(|_| panic!("Argument inconnu : {}", arg)))
+        .collect();
 
-    let mut app_opts = AppOpts { day: 1 };
-
-    for arg in &args[1..] {
-        let parsed = arg.parse::<usize>();
-        if parsed.is_ok() {
-            app_opts.day = parsed.unwrap();
-        } else {
-            panic!("Unknown argument");
-        }
+    match args.as_slice() {
+        [] => AppOpts { year: default_year, day: 1 },
+        [day] => AppOpts { year: default_year, day: *day },
+        [year, day] => AppOpts { year: *year, day: *day },
+        _ => panic!("Usage : cargo run -- [année] <jour>"),
     }
-
-    app_opts
 }
 
 pub fn parse_range(s: &str) -> Vec<u64> {

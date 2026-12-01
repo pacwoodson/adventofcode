@@ -5,3 +5,17 @@ edition = "2024"
 
 [dependencies]
 nalgebra = "0.34.1"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "adventofcode"
+path = "src/main.rs"
+test = false
+
+# Tests des jours : `cargo test -- [année] [jour]` (voir README).
+[[test]]
+name = "days"
+path = "tests/days.rs"
+harness = false

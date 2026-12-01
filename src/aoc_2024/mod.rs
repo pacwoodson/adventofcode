@@ -1,0 +1,7 @@
+// Pour ajouter un jour : copier day0 en dayN, déclarer `mod dayN;`
+// et ajouter `dayN::solve` à SOLVE_FNS (en ajustant la taille).
+mod day0;
+mod day1;
+
+/// Index = numéro du jour (0 = modèle).
+pub const SOLVE_FNS: [crate::SolveFn; 2] = [day0::solve, day1::solve];
