@@ -2,6 +2,7 @@
 
 use adventofcode::{DEFAULT_YEAR, SolveFn, YEARS, solve_fn, solve_fns_for, utils};
 use std::process::ExitCode;
+use std::fs;
 
 fn main() -> ExitCode {
     // On ignore les options de cargo (--nocapture…). Un filtre non numérique vise les tests unitaires.
@@ -58,22 +59,54 @@ fn select_days(nums: &[usize]) -> Result<Vec<(usize, usize, SolveFn)>, String> {
     Ok(days)
 }
 
+fn try_solve(input: &str, expected: (&str, &str), solve: SolveFn, fixture: &str) -> Result<(), String> {
+    let result = solve(&input, true);
+
+    if expected.0 != "" && result.0 != *(expected.0) {
+        return Err(format!("Fixture {} Part 1 invalide. Result: {} Expected: {}", fixture, result.0, expected.0));
+    }
+    if expected.1 != "" && result.1 != *(expected.1) {
+        return Err(format!("Fixture {} Part 2 invalide. Result: {} Expected: {}", fixture, result.1, expected.1));
+    }
+
+    Ok(())
+}
+
 /// Vérifie l'exemple (lignes 1-2 de `input_test_result`), puis l'entrée réelle (lignes 3-4).
 fn check_day(year: usize, day: usize, solve: SolveFn) -> Result<(), String> {
     let read = |file| utils::try_read_input(&utils::day_path(year, day, file));
-    let expected = utils::lines_to_vec(&read("input_test_result")?);
 
-    let (part1, part2) = solve(&read("input_test")?, true);
-    let mut got = vec![part1, part2];
-    if expected.len() > 2 {
-        let (part1, part2) = solve(&read("input")?, false);
-        got.extend([part1, part2]);
-    }
+    let fixture_path = utils::day_path(year, day, "fixtures");
+    if utils::file_exists(&fixture_path) {
+        let read_dir_l = fs::read_dir(&fixture_path).unwrap();
+        let mut paths: Vec<String> = read_dir_l.map(|r| r.unwrap().path().into_string().expect("err")).collect();
+        paths.sort();
+        for fixture_folder in paths {
+            // println!("\n{}", fixture_folder);
+            let input = utils::try_read_input(&format!("{}/input", &fixture_folder)).expect("fixture input not found");
+            let output = utils::try_read_input(&format!("{}/output", &fixture_folder)).expect("fixture output not found");
+            let expected = utils::lines_to_vec(&output);
+            let res = try_solve(input.as_str(), (expected.get(0).map(|s| s.as_str()).unwrap_or(""), expected.get(1).map(|s| s.as_str()).unwrap_or("")), solve, &fixture_folder);
+            if res.is_err() {
+                return res;
+            }
+        }
+    } else {
+        let expected = utils::lines_to_vec(&read("input_test_result")?);
 
-    for (i, (got, exp)) in got.iter().zip(&expected).enumerate() {
-        if got != exp {
-            return Err(format!("ligne {} de input_test_result : obtenu `{}`, attendu `{}`", i + 1, got, exp));
+        let (part1, part2) = solve(&read("input_test")?, true);
+        let mut got = vec![part1, part2];
+        if expected.len() > 2 {
+            let (part1, part2) = solve(&read("input")?, false);
+            got.extend([part1, part2]);
+        }
+
+        for (i, (got, exp)) in got.iter().zip(&expected).enumerate() {
+            if got != exp {
+                return Err(format!("ligne {} de input_test_result : obtenu `{}`, attendu `{}`", i + 1, got, exp));
+            }
         }
     }
+
     Ok(())
 }

@@ -15,6 +15,10 @@ pub fn try_read_input(path: &str) -> Result<String, String> {
         )
     })
 }
+/// Lit un fichier de données, avec un message explicite s'il manque.
+pub fn file_exists(path: &str) -> bool {
+    fs::exists(path).expect("error while checkng if file exists")
+}
 
 pub fn read_input(path: &str) -> String {
     try_read_input(path).unwrap_or_else(|err| panic!("\n\n{}\n", err))
